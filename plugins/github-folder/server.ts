@@ -1,7 +1,8 @@
 import type { BbPluginApi } from "@get-bb/plugin-sdk";
-import { FOLDER_TAG, rpcContract, type FolderView } from "./lib/contract";
-import { createGithubFolder, viewPr, viewPrImages, type GithubSnapshot } from "./lib/gh";
+import { FOLDER_TAG, discussionTag, rpcContract, type FolderView } from "./lib/contract";
+import { createGithubFolder, sendPrComment, viewPr, viewPrDiscussion, viewPrImages, type GithubSnapshot } from "./lib/gh";
 import { ASSET_ID, agentContext, createPrReader, parsePrUrl, projectForRepo } from "./lib/pr-context";
+import { createPrCommentSender } from "./lib/pr-discussion";
 import {
   ATTENTION_LABEL,
   applyPatch,
@@ -29,6 +30,8 @@ export default async function plugin(bb: BbPluginApi) {
   const github = createGithubFolder();
   const readPr = createPrReader(viewPr);
   const readPrImages = createPrReader(viewPrImages);
+  const readDiscussion = createPrReader(viewPrDiscussion);
+  const postComment = createPrCommentSender(sendPrComment);
 
   bb.http.route("GET", "/pr-image", async (context) => {
     const pr = context.req.query("pr") ?? "";
@@ -87,6 +90,15 @@ export default async function plugin(bb: BbPluginApi) {
       return { pr, context: agentContext(pr) };
     },
     prProject: async ({ repo }) => ({ projectId: projectForRepo(await bb.sdk.projects.list(), repo) }),
+    prDiscussion: ({ url }) => readDiscussion(url),
+    postPrComment: async (input) => {
+      try {
+        return await postComment(input);
+      } finally {
+        readDiscussion.invalidate(input.url);
+        bb.rpc.experimental_invalidate([discussionTag(input.url)]);
+      }
+    },
     snooze: async ({ key, snoozed }) => {
       await saveSettings(setSnoozed(await loadSettings(), key, snoozed));
       return { ok: true as const };

@@ -211,7 +211,7 @@ const PR_CACHE_MS = 120_000;
 /** One read in flight per PR, answers reused for two minutes: a hover warms it, and signed image URLs (five minutes) stay valid. */
 export function createPrReader<T>(read: (url: string) => Promise<T>) {
   const cache = new Map<string, { at: number; value: Promise<T> }>();
-  return (url: string): Promise<T> => {
+  const get = (url: string): Promise<T> => {
     const hit = cache.get(url);
     if (hit && Date.now() - hit.at < PR_CACHE_MS) return hit.value;
     for (const [key, entry] of cache) if (Date.now() - entry.at >= PR_CACHE_MS) cache.delete(key);
@@ -222,6 +222,7 @@ export function createPrReader<T>(read: (url: string) => Promise<T>) {
     });
     return value;
   };
+  return Object.assign(get, { invalidate: (url: string) => cache.delete(url) });
 }
 
 const ASSET_URL = /^https:\/\/github\.com\/user-attachments\/assets\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/;

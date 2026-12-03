@@ -1,8 +1,10 @@
 import { z } from "zod";
 import { folderItemSchema, settingsPatchSchema, settingsSchema } from "./github";
 import { prDetailsSchema } from "./pr-context";
+import { prCommentInputSchema, prCommentResultSchema, prDiscussionSchema } from "./pr-discussion";
 
 export const FOLDER_TAG = "folder";
+export const discussionTag = (url: string) => `pr-discussion:${url}`;
 
 export const folderViewSchema = z.object({
   items: z.array(folderItemSchema),
@@ -40,6 +42,15 @@ export const rpcContract = {
   prProject: {
     input: z.object({ repo: z.string().min(3).max(200) }).strict(),
     output: z.object({ projectId: z.string().nullable() }),
+  },
+  prDiscussion: {
+    input: z.object({ url: z.string().min(1).max(400) }).strict(),
+    output: prDiscussionSchema,
+    tags: ({ url }: { url: string }) => [discussionTag(url)],
+  },
+  postPrComment: {
+    input: prCommentInputSchema,
+    output: prCommentResultSchema,
   },
   snooze: {
     input: z.object({ key: z.string().min(1).max(400), snoozed: z.boolean() }).strict(),

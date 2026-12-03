@@ -23,15 +23,21 @@ bb plugin dev
   it starts with, the PR page routes, a two-minute PR cache, and the bb project whose remote is the
   PR's repository. Pure, covered by `test/`.
 - `components/PrPage.tsx`: the `pr` nav panel, `/plugins/github-folder/pr/<owner>/<repo>/<n>`.
-  The card draws at once from the folder data, the description arrives from `prContext`, and the
-  composer is bb's `NewThreadComposer`; on submit the plugin spawns the thread with the context
-  as an `agent-only` input. A row hover warms the cache.
+  The header draws from the folder data, then the description and discussion load independently.
+  The page shows GitHub's merge state beside open discussions with their diff excerpts. Its GitHub
+  link opens the full PR. **Ask an agent** opens bb's `NewThreadComposer` and starts a thread
+  with the PR context as an `agent-only` input. A row hover only warms the description cache.
+- `components/PrDiscussion.tsx` and `lib/pr-discussion.ts`: a bounded page of recent GitHub
+  discussion, including review threads, their excerpts and general comments. The composer posts
+  a general comment or replies to a review thread as the GitHub account named on the button.
+  The server verifies that identity and the reply's PR before making one write attempt.
 - `GET /pr-image?pr=<url>&asset=<id>` (plugin HTTP route): images attached to a PR live at
   `github.com/user-attachments/assets/<id>` and need a GitHub session, so the card points at this
   route, which redirects to the short-lived signed URL from the PR's rendered `body_html`.
 - `lib/contract.ts`: the RPC contract. `folder` is the view both sidebars draw; `updateSettings`,
   `snooze` and `refresh` change it and invalidate the `folder` tag. `prContext` returns a PR's
-  details and agent context; `prProject` the matching bb project.
+  details and agent context; `prProject` the matching bb project. `prDiscussion` reads the
+  visible discussion; `postPrComment` publishes a comment and invalidates that PR's discussion.
 - `server.ts`: settings in `bb.storage.kv`, a background refresh, RPC, `bb github-folder list`.
 - `lib/sidebar-anchor.ts`, `components/FolderSection.tsx`: an app overlay that portals the folder
   above bb's own thread list, drawn with that list's row and label classes.

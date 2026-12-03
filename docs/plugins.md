@@ -87,9 +87,10 @@ checkout, `path:~/Projects/bb --plugin <id>`, so a reload picks up local edits.
 - **What:** a folder of the open GitHub PRs that need Dmitrii, like Arc's GitHub live folder: review
   requests, his PRs with changes requested, failing checks, conflicts or ready to merge, optionally
   assigned and mentions. A header button customizes sources, drafts and orgs; rows snooze until
-  the PR changes. A row click opens the plugin's `pr` page: a context card for the PR above
-  bb's `NewThreadComposer`, in the project whose remote is the PR's repo. The PR context goes to
-  the agent as an `agent-only` input. ⌘-click or the hover arrow opens GitHub. CLI: `bb github-folder list [--json]`.
+  the PR changes. A row click opens a page with the description, merge status, recent discussion
+  and inline diff excerpts. Its composer posts comments and review replies to GitHub.
+  **Ask an agent** starts a bb thread in the matching project with the PR context as an
+  `agent-only` input. ⌘-click or the hover arrow opens GitHub. CLI: `bb github-folder list [--json]`.
 - **How:** the server runs one GraphQL search per gh login (default, then each `~/.config/gh-*`
   profile, deduplicated by login) on a background loop, keeps settings and snoozes in `bb.storage.kv`,
   and invalidates the `folder` RPC tag on change. The frontend is an `experimental_appOverlay` that
