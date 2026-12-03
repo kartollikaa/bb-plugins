@@ -30,12 +30,12 @@ const VIEW = {
   additions: 120,
   deletions: 4,
   changedFiles: 1,
-  labels: [{ name: "ui" }],
+  labels: [{ name: "ui", color: "1D76DB" }, { name: "plain", color: "" }],
   statusCheckRollup: [
-    { __typename: "CheckRun", name: "lint", status: "COMPLETED", conclusion: "FAILURE" },
+    { __typename: "CheckRun", name: "lint", status: "COMPLETED", conclusion: "FAILURE", detailsUrl: "https://github.com/acme/app/runs/1" },
     { __typename: "CheckRun", name: "test", status: "COMPLETED", conclusion: "SUCCESS" },
     { __typename: "CheckRun", name: "build", status: "IN_PROGRESS", conclusion: "" },
-    { __typename: "StatusContext", context: "ci/legacy", state: "ERROR" },
+    { __typename: "StatusContext", context: "ci/legacy", state: "ERROR", targetUrl: "javascript:alert(1)" },
   ],
 };
 
@@ -53,8 +53,9 @@ test("parsePrView reads status, review and checks", () => {
   assert.equal(pr.state, "open");
   assert.equal(pr.review, "changes_requested");
   assert.equal(pr.conflicts, true);
-  assert.deepEqual(pr.labels, ["ui"]);
-  assert.deepEqual(pr.checks, { failed: ["lint", "ci/legacy"], pending: 1, passed: 1 });
+  assert.deepEqual(pr.labels, ["ui", "plain"]);
+  assert.deepEqual(pr.labelColors, { ui: "1d76db" });
+  assert.deepEqual(pr.checks, { failed: ["lint", "ci/legacy"], failedUrls: ["https://github.com/acme/app/runs/1", ""], pending: 1, passed: 1 });
   assert.equal(parsePrView({ ...VIEW, state: "MERGED" }).state, "merged");
   assert.equal(parsePrView({}).title, "");
 });
@@ -62,7 +63,7 @@ test("parsePrView reads status, review and checks", () => {
 test("statusParts and detailParts describe where the PR stands", () => {
   const pr = parsePrView(VIEW);
   assert.deepEqual(statusParts(pr), ["Open, draft", "Review: changes requested", "CI: 2 failed (lint, ci/legacy)", "Merge conflicts"]);
-  assert.deepEqual(detailParts(pr), ["feature/login → main", "@dima", "+120 −4 in 1 file", "Labels: ui"]);
+  assert.deepEqual(detailParts(pr), ["feature/login → main", "@dima", "+120 −4 in 1 file", "Labels: ui, plain"]);
   assert.deepEqual(statusParts(parsePrView({ ...VIEW, state: "MERGED", reviewDecision: "", mergeable: "", statusCheckRollup: [] })), ["Merged"]);
 });
 

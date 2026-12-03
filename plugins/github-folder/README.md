@@ -24,15 +24,19 @@ bb plugin dev
   PR's repository. Pure, covered by `test/`.
 - `components/PrPage.tsx`: the `pr` nav panel, `/plugins/github-folder/pr/<owner>/<repo>/<n>`.
   The header draws from the folder data, then the description and discussion load independently.
-  Under the title it shows the author, change stats, labelled **From** / **Into** branch chips that
-  wrap whole, and the PR's existing labels as neutral chips; absent fields are hidden.
+  Small facts are chips from `components/Token.tsx`, following [DESIGN.md](DESIGN.md): under the
+  title, the author (opens the profile), change stats (open the changed files), **From** / **Into**
+  branch chips (copy the name) and labels in their GitHub colours (open the repo's PRs with that
+  label); absent fields are hidden. The repo and number chip copies the PR link.
   The status panel separates the PR's lifecycle and merge state from review and check results,
   and shows the date for merged and closed PRs. Check totals and a short preview of failing jobs
   link through **View checks** to the full results. **View discussion** takes you to review
   threads when changes are requested. If status details fail to load, **Retry status** reloads them.
-  Review threads show diff excerpts and mark resolved or outdated conversations. The GitHub link
-  opens the full PR. **Ask an agent** opens bb's `NewThreadComposer` and starts a thread
-  with the PR context as an `agent-only` input. A row hover only warms the description cache.
+  Requested reviewers are person chips, and a failing job links to its run when GitHub reports one.
+  Review threads show a file chip that opens the thread, diff excerpts and Resolved / Outdated
+  badges. The GitHub button opens the full PR. **Ask an agent** is bb's `NewThreadComposer`,
+  always open under the header; it starts a thread with the PR context as an `agent-only` input.
+  `components/ui/icon.tsx` draws the Lucide glyphs bb's icon set lacks. A row hover only warms the description cache.
 - `components/PrDiscussion.tsx` and `lib/pr-discussion.ts`: a bounded page of recent GitHub
   discussion, including review threads, their excerpts and general comments. The composer posts
   a general comment or replies to a review thread as the GitHub account named on the button.

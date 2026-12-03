@@ -3,7 +3,9 @@ import type { PrDetails } from "./pr-context";
 
 export type StatusTone = "neutral" | "open" | "pending" | "attention" | "ready" | "merged";
 type StatusLine = { text: string; tone: StatusTone; detail?: string };
-type CheckStatusLine = StatusLine & { counts?: StatusLine[]; failures?: { names: string[]; remaining: number } };
+type ReviewStatusLine = StatusLine & { reviewers?: { shown: string[]; remaining: number } };
+export type FailedCheck = { name: string; url?: string };
+type CheckStatusLine = StatusLine & { counts?: StatusLine[]; failures?: { items: FailedCheck[]; remaining: number } };
 type PrStatus = {
   heading: string;
   tone: StatusTone;
@@ -11,7 +13,7 @@ type PrStatus = {
   detail?: string;
   endedAt?: string;
   action?: "github" | "discussion";
-  review?: StatusLine;
+  review?: ReviewStatusLine;
   checks?: CheckStatusLine;
 };
 
@@ -35,12 +37,15 @@ function checksLine(details?: PrDetails, summary?: GithubPr): CheckStatusLine | 
     ...(pending ? [{ text: `${pending.toLocaleString()} running`, tone: "pending" as const }] : []),
     ...(passed ? [{ text: `${passed.toLocaleString()} passed`, tone: "ready" as const }] : []),
   ];
-  const names = failed.slice(0, 2);
+  const items = failed.slice(0, 2).map((name, index) => {
+    const url = details.checks.failedUrls?.[index];
+    return url ? { name, url } : { name };
+  });
   return {
     text: counts.map((count) => count.text).join(" · "),
     counts,
     tone: failed.length ? "attention" : pending ? "pending" : "ready",
-    failures: failed.length ? { names, remaining: failed.length - names.length } : undefined,
+    failures: failed.length ? { items, remaining: failed.length - items.length } : undefined,
   };
 }
 
@@ -115,6 +120,7 @@ export function prStatus(details?: PrDetails, summary?: GithubPr, discussionMerg
     review: reviewLine && requested.length ? {
       ...reviewLine,
       detail: `Requested from ${requested.slice(0, 2).join(", ")}${requested.length > 2 ? ` +${requested.length - 2} more` : ""}`,
+      reviewers: { shown: requested.slice(0, 2), remaining: Math.max(0, requested.length - 2) },
     } : reviewLine,
     checks,
   };

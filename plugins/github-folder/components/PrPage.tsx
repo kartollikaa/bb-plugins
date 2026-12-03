@@ -11,12 +11,12 @@ import {
 } from "@get-bb/plugin-sdk/app";
 import { Icon } from "@/components/ui/icon";
 import { PrStatus } from "@/components/PrStatus";
+import { BranchToken, CopyToken, DiffStatToken, LabelToken, PersonToken } from "@/components/Token";
 import { PrDiscussionView, PrCommentComposer, type ReplyTarget } from "@/components/PrDiscussion";
 import type { PrComment } from "@/lib/pr-discussion";
 import { rpcContract } from "@/lib/contract";
 import type { GithubPr } from "@/lib/github";
 import type { PrDetails } from "@/lib/pr-context";
-import { cn } from "@/lib/utils";
 import {
   PR_PANEL_PATH,
   displayDescription,
@@ -46,7 +46,6 @@ function PrCompose({ url }: { url: string }) {
   const draftRef = useRef<HTMLTextAreaElement>(null);
   const discussionHeading = useRef<HTMLHeadingElement>(null);
   const [reply, setReply] = useState<ReplyTarget | null>(null);
-  const [askAgent, setAskAgent] = useState(false);
   const [posted, setPosted] = useState<{ threadId: string | null; comment: PrComment }[]>([]);
   const pr = details.data?.pr;
   const author = pr?.author || summary?.author;
@@ -57,26 +56,24 @@ function PrCompose({ url }: { url: string }) {
     <section aria-label="Pull request details" className="@container mx-auto min-h-full w-full max-w-[70rem] px-4 py-5 @lg:px-7 @3xl:px-9 @3xl:py-7">
       <header className="pb-6">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3 text-sm text-muted-foreground">
-          <div className="flex min-w-0 items-center gap-2">
-            <Icon name="GitPullRequest" aria-hidden className="size-4 shrink-0" />
-            <span className="break-all">{target.repo} #{target.number}</span>
-          </div>
-          <div className="flex flex-wrap items-center gap-3">
-            <button type="button" onClick={() => setAskAgent(!askAgent)} className="text-foreground hover:underline">
-              {askAgent ? "Close agent composer" : "Ask an agent"}
-            </button>
-            <button type="button" onClick={() => navigate.openUrl(url)} className="flex items-center gap-1 hover:text-foreground hover:underline">
-              GitHub <Icon name="ArrowUpRight" aria-hidden className="size-3.5" />
-            </button>
-          </div>
+          <CopyToken
+            value={url}
+            action="Copy pull request link"
+            leading={<Icon name="GitPullRequest" aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />}
+          >
+            <span className="font-mono wrap-anywhere">{target.repo} #{target.number}</span>
+          </CopyToken>
+          <button type="button" onClick={() => navigate.openUrl(url)} className="inline-flex min-h-8 items-center gap-1 rounded-md border border-border px-2.5 text-xs font-medium text-foreground hover:bg-state-hover focus-visible:outline-2 focus-visible:outline-ring">
+            GitHub <Icon name="ArrowUpRight" aria-hidden className="size-3.5" />
+          </button>
         </div>
         <h1 className="max-w-4xl text-2xl font-semibold tracking-tight wrap-break-word @3xl:text-3xl">
           {pr?.title ?? summary?.title ?? `Pull request #${target.number}`}
         </h1>
-        <PrMeta author={author} pr={pr} />
+        <PrMeta url={url} repo={target.repo} author={author} viewer={discussion.data?.viewer} pr={pr} />
       </header>
 
-      {askAgent ? <AgentComposer url={url} repo={target.repo} context={details.data?.context} /> : null}
+      <AgentComposer url={url} repo={target.repo} context={details.data?.context} />
 
       <div className="grid grid-cols-1 gap-y-6 border-t border-border pt-5 @3xl:grid-cols-[minmax(0,1fr)_minmax(14rem,.39fr)] @3xl:grid-rows-[auto_1fr] @3xl:gap-x-7">
         <section aria-label="Pull request status" className="min-w-0 @3xl:col-start-2 @3xl:row-start-1 @3xl:border-l @3xl:border-border @3xl:pl-5">
@@ -84,6 +81,7 @@ function PrCompose({ url }: { url: string }) {
             url={url}
             details={pr}
             summary={summary}
+            viewer={discussion.data?.viewer}
             mergeState={discussion.data?.mergeState}
             requestFailed={Boolean(details.error)}
             refreshing={details.isFetching}
@@ -107,6 +105,7 @@ function PrCompose({ url }: { url: string }) {
                 draftRef.current?.focus();
               }}
               openOnGitHub={() => navigate.openUrl(url)}
+              viewer={discussion.data.viewer}
             />
           ) : null}
           {discussion.error ? (
@@ -142,13 +141,12 @@ function AgentComposer({ url, repo, context }: { url: string; repo: string; cont
   const rpc = useRpc<typeof rpcContract>();
   const sdk = useSdk();
   const navigate = useBbNavigate();
-  if (project.isLoading) return null;
   return (
-    <div className="mb-5">
-      <NewThreadComposer
+    <section aria-labelledby="pr-ask-agent" className="mb-6">
+      <h2 id="pr-ask-agent" className="mb-2 text-xs font-semibold text-muted-foreground">Ask an agent</h2>
+      {project.isLoading ? <div role="status" aria-label="Loading the composer" className="min-h-28 rounded-xl border border-border bg-muted/40" /> : <NewThreadComposer
         defaultProjectId={project.data?.projectId ?? undefined}
         placeholder="Ask about this pull request…"
-        focusRequest={1}
         draftKey={`github-folder:pr:${url}`}
         onSubmit={async (request) => {
           const prContext = context ?? (await rpc.call("prContext", { url })).context;
@@ -158,8 +156,8 @@ function AgentComposer({ url, repo, context }: { url: string; repo: string; cont
           });
           navigate.toThread(thread.id);
         }}
-      />
-    </div>
+      />}
+    </section>
   );
 }
 
@@ -193,41 +191,31 @@ function PrIndex() {
   );
 }
 
-const count = new Intl.NumberFormat();
-const chip = "inline-flex max-w-full items-center rounded-md border border-border bg-muted/60 px-2 py-0.5 text-xs text-foreground";
-
-function PrMeta({ author, pr }: { author?: string; pr?: PrDetails }) {
+function PrMeta({ url, repo, author, viewer, pr }: { url: string; repo: string; author?: string; viewer?: string; pr?: PrDetails }) {
   const hasBranches = Boolean(pr?.head && pr.base);
   const labels = pr?.labels ?? [];
   const hasStats = Boolean(pr && (pr.changedFiles > 0 || pr.additions > 0 || pr.deletions > 0));
   const hasAnyBranch = Boolean(pr?.head || pr?.base);
   if (!author && !hasAnyBranch && labels.length === 0 && !hasStats) return null;
   return (
-    <div className="mt-3 flex max-w-4xl flex-col gap-2 text-sm">
+    <div className="mt-3 flex max-w-4xl flex-col gap-2">
       {author || hasStats ? (
-        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-          {author ? <span className="font-medium text-foreground wrap-anywhere">@{author}</span> : null}
-          {hasStats && pr ? (
-            <span className="text-xs text-muted-foreground tabular-nums">
-              <span className="sr-only">Changes: </span>
-              {pr.changedFiles > 0 ? `${count.format(pr.changedFiles)} ${pr.changedFiles === 1 ? "file" : "files"} · ` : ""}
-              <span className="text-emerald-700 dark:text-emerald-300"><span aria-hidden>+{count.format(pr.additions)}</span><span className="sr-only">{count.format(pr.additions)} additions</span></span>{" "}
-              <span className="text-red-600 dark:text-red-400"><span aria-hidden>−{count.format(pr.deletions)}</span><span className="sr-only">{count.format(pr.deletions)} deletions</span></span>
-            </span>
-          ) : null}
+        <div className="flex flex-wrap items-center gap-1.5">
+          {author ? <PersonToken login={author} viewer={viewer} /> : null}
+          {hasStats && pr ? <DiffStatToken url={url} files={pr.changedFiles} additions={pr.additions} deletions={pr.deletions} /> : null}
         </div>
       ) : null}
       {pr && hasAnyBranch ? (
         <div role="group" aria-label={branchSummary(pr.head, pr.base)} className="flex flex-wrap items-center gap-1.5">
-          {pr.head ? <BranchChip role="From" name={pr.head} /> : null}
+          {pr.head ? <BranchToken role="From" name={pr.head} accent /> : null}
           {hasBranches ? <Icon name="ArrowRight" aria-hidden className="hidden size-3.5 shrink-0 text-muted-foreground @md:block" /> : null}
-          {pr.base ? <BranchChip role="Into" name={pr.base} /> : null}
+          {pr.base ? <BranchToken role="Into" name={pr.base} /> : null}
         </div>
       ) : null}
       {labels.length > 0 ? (
         <ul aria-label="Labels" className="flex flex-wrap gap-1.5">
           {labels.map((label) => (
-            <li key={label} className={cn(chip, "text-muted-foreground wrap-anywhere")}>{label}</li>
+            <li key={label} className="flex max-w-full"><LabelToken name={label} color={pr?.labelColors?.[label]} repo={repo} /></li>
           ))}
         </ul>
       ) : null}
@@ -238,13 +226,4 @@ function PrMeta({ author, pr }: { author?: string; pr?: PrDetails }) {
 function branchSummary(head: string, base: string) {
   if (head && base) return `Merge source branch ${head} into target branch ${base}`;
   return head ? `Source branch ${head}` : `Target branch ${base}`;
-}
-
-function BranchChip({ role, name }: { role: "From" | "Into"; name: string }) {
-  return (
-    <span className={cn(chip, "gap-1.5")}>
-      <span className="shrink-0 text-muted-foreground">{role}</span>
-      <span className="font-mono wrap-anywhere">{name}</span>
-    </span>
-  );
 }

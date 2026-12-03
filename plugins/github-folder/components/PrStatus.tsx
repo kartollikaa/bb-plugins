@@ -3,6 +3,7 @@ import { Icon } from "@/components/ui/icon";
 import type { GithubPr } from "@/lib/github";
 import type { PrDetails } from "@/lib/pr-context";
 import { prStatus, type StatusTone } from "@/lib/pr-status";
+import { PersonToken } from "@/components/Token";
 import { cn } from "@/lib/utils";
 
 const styles: Record<StatusTone, { surface: string; icon: string; text: string }> = {
@@ -16,10 +17,11 @@ const styles: Record<StatusTone, { surface: string; icon: string; text: string }
 
 const actionStyle = "inline-flex min-h-9 items-center gap-1.5 rounded-md border border-border px-2.5 py-1 text-xs font-medium text-foreground hover:bg-state-hover focus-visible:outline-2 focus-visible:outline-ring";
 
-export function PrStatus({ url, details, summary, mergeState, requestFailed, refreshing, onRetry, onDiscussion }: {
+export function PrStatus({ url, details, summary, viewer, mergeState, requestFailed, refreshing, onRetry, onDiscussion }: {
   url: string;
   details?: PrDetails;
   summary?: GithubPr;
+  viewer?: string;
   mergeState?: string | null;
   requestFailed: boolean;
   refreshing: boolean;
@@ -57,7 +59,13 @@ export function PrStatus({ url, details, summary, mergeState, requestFailed, ref
             <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 py-2.5">
               <dt className="font-medium text-muted-foreground">Review</dt>
               <dd className={cn("font-semibold", styles[status.review.tone].text)}>{status.review.text}</dd>
-              {status.review.detail ? <dd className="w-full leading-relaxed text-muted-foreground wrap-anywhere">{status.review.detail}</dd> : null}
+              {status.review.reviewers ? (
+                <dd className="flex w-full flex-wrap items-center gap-1.5">
+                  <span className="text-muted-foreground">Requested from</span>
+                  {status.review.reviewers.shown.map((reviewer) => <PersonToken key={reviewer} login={reviewer} viewer={viewer} />)}
+                  {status.review.reviewers.remaining ? <span className="text-muted-foreground">+{status.review.reviewers.remaining} more</span> : null}
+                </dd>
+              ) : status.review.detail ? <dd className="w-full leading-relaxed text-muted-foreground wrap-anywhere">{status.review.detail}</dd> : null}
             </div>
           ) : null}
           {status.checks ? (
@@ -71,10 +79,16 @@ export function PrStatus({ url, details, summary, mergeState, requestFailed, ref
               {status.checks.failures ? (
                 <dd className="w-full min-w-0">
                   <ul aria-label="Failing checks" className="mt-1 space-y-1 text-muted-foreground">
-                    {status.checks.failures.names.map((name, index) => (
+                    {status.checks.failures.items.map((check, index) => (
                       <li key={index} className="flex min-w-0 items-start gap-2">
                         <span aria-hidden className={cn("mt-1.5 size-1.5 shrink-0 rounded-full bg-current", styles.attention.text)} />
-                        <span className="min-w-0 wrap-anywhere">{name}</span>
+                        {check.url ? (
+                          <button type="button" onClick={() => navigate.openUrl(check.url!)} title="Open this check's run"
+                            className="min-w-0 rounded-sm text-left text-foreground underline decoration-border underline-offset-2 wrap-anywhere hover:decoration-current focus-visible:outline-2 focus-visible:outline-ring">
+                            {check.name}<span className="sr-only">, open its run</span>
+                            <Icon name="ArrowUpRight" aria-hidden className="ml-0.5 inline size-3 align-[-1px] text-muted-foreground" />
+                          </button>
+                        ) : <span className="min-w-0 wrap-anywhere">{check.name}</span>}
                       </li>
                     ))}
                   </ul>

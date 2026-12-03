@@ -19,7 +19,8 @@ small underline-on-hover text. The agent composer hides behind an "Ask an agent"
    reading the text.
 2. **A token looks clickable exactly when it is.** Interactive tokens have a border, a hover fill, a
    pointer cursor, a focus ring and a tooltip naming the action. Static badges have a tinted fill
-   and no border. Nothing else on the page is clickable text.
+   and no border. Inside a list or prose, a link is underlined and ends in ↗; nothing else is
+   clickable text.
 3. **Interaction follows the next useful step**, not uniformity. A token gets an action only when
    the action is obvious from its kind and saves a trip to GitHub (see the inventory).
 4. **Colour carries meaning, never decoration.** Status tones come from the one `styles` map in
@@ -52,6 +53,7 @@ label wraps inside its token; it never truncates the only copy of the value.
   project resolves it keeps its height.
 - **Status card.** Unchanged structure. Requested reviewers render as person tokens, and the viewer's
   own request is highlighted. Each failing check name links to its run when GitHub returns a URL.
+  Teams have no profile page here, so a team reviewer is a static token.
 - **Discussion.** The thread header uses a file-location token and state badges. Comment authors use
   person tokens. Reply, earlier replies and full discussion become ghost buttons with icons.
 - **Comment composer.** "Post as @viewer" is the page's primary button. A reply target shows as a

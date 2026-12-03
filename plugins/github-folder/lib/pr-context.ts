@@ -44,7 +44,8 @@ export const prDetailsSchema = z.object({
   deletions: z.number(),
   changedFiles: z.number(),
   labels: z.array(z.string()),
-  checks: z.object({ failed: z.array(z.string()), pending: z.number(), passed: z.number() }),
+  labelColors: z.record(z.string(), z.string()).optional(),
+  checks: z.object({ failed: z.array(z.string()), failedUrls: z.array(z.string()).optional(), pending: z.number(), passed: z.number() }),
   mergeState: z.string().nullable().optional(),
   endedAt: z.string().optional(),
   mergedBy: z.string().optional(),
@@ -72,13 +73,29 @@ export function parsePrUrl(url: string): { repo: string; number: number } | null
   return match ? { repo: match[1]!, number: Number(match[2]) } : null;
 }
 
+function webUrl(value: string): string {
+  return /^https?:\/\//i.test(value) ? value : "";
+}
+
+function labelColorsOf(labels: unknown): Record<string, string> {
+  const colors: Record<string, string> = {};
+  for (const label of Array.isArray(labels) ? labels.map(obj) : []) {
+    const color = str(label.color);
+    if (str(label.name) && /^[0-9a-f]{6}$/i.test(color)) colors[str(label.name)] = color.toLowerCase();
+  }
+  return colors;
+}
+
 function checksOf(rollup: unknown): PrDetails["checks"] {
-  const checks = { failed: [] as string[], pending: 0, passed: 0 };
+  const checks = { failed: [] as string[], failedUrls: [] as string[], pending: 0, passed: 0 };
   for (const entry of Array.isArray(rollup) ? rollup.map(obj) : []) {
     // CheckRun reports status + conclusion; legacy StatusContext reports only state.
     const outcome = (str(entry.conclusion) || str(entry.state) || str(entry.status)).toUpperCase();
     const name = str(entry.name) || str(entry.context) || "check";
-    if (["FAILURE", "ERROR", "TIMED_OUT", "CANCELLED", "ACTION_REQUIRED", "STARTUP_FAILURE", "STALE"].includes(outcome)) checks.failed.push(name);
+    if (["FAILURE", "ERROR", "TIMED_OUT", "CANCELLED", "ACTION_REQUIRED", "STARTUP_FAILURE", "STALE"].includes(outcome)) {
+      checks.failed.push(name);
+      checks.failedUrls.push(webUrl(str(entry.detailsUrl) || str(entry.targetUrl)));
+    }
     else if (["SUCCESS", "NEUTRAL", "SKIPPED"].includes(outcome)) checks.passed += 1;
     else checks.pending += 1;
   }
@@ -123,6 +140,7 @@ export function parsePrView(raw: unknown): PrDetails {
     deletions: num(node.deletions),
     changedFiles: num(node.changedFiles),
     labels: Array.isArray(node.labels) ? node.labels.map((label) => str(obj(label).name)).filter(Boolean) : [],
+    labelColors: labelColorsOf(node.labels),
     checks: checksOf(node.statusCheckRollup),
     mergeState: str(node.mergeStateStatus) || null,
     endedAt: state === "MERGED" ? str(node.mergedAt) : state === "CLOSED" ? str(node.closedAt) : "",

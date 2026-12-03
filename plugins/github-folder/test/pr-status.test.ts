@@ -8,7 +8,7 @@ test("ready to merge retains a failing check as a separate signal", () => {
     mergeStateStatus: "CLEAN",
     baseRefName: "main",
     statusCheckRollup: [
-      { name: "preview", conclusion: "FAILURE" },
+      { name: "preview", conclusion: "FAILURE", detailsUrl: "https://ci.example/run/7" },
       { name: "build", conclusion: "SUCCESS" },
       { name: "e2e", status: "IN_PROGRESS" },
     ],
@@ -18,7 +18,7 @@ test("ready to merge retains a failing check as a separate signal", () => {
 
   assert.equal(status.heading, "Ready to merge");
   assert.equal(status.tone, "ready");
-  assert.deepEqual(status.checks?.failures, { names: ["preview"], remaining: 0 });
+  assert.deepEqual(status.checks?.failures, { items: [{ name: "preview", url: "https://ci.example/run/7" }], remaining: 0 });
   assert.deepEqual(status.checks?.counts, [
     { text: "1 failed", tone: "attention" },
     { text: "1 running", tone: "pending" },
@@ -34,7 +34,7 @@ test("the check preview shows two failing jobs and keeps the full count", () => 
   const checks = prStatus(pr).checks;
 
   assert.equal(checks?.text, "4 failed");
-  assert.deepEqual(checks?.failures, { names: ["build", "preview"], remaining: 2 });
+  assert.deepEqual(checks?.failures, { items: [{ name: "build" }, { name: "preview" }], remaining: 2 });
 });
 
 test("an unavailable status is distinct from loading and preserves a known merge state", () => {
@@ -59,6 +59,7 @@ test("review requirements identify the requested people and teams", () => {
 
   assert.equal(status.heading, "Awaiting review");
   assert.equal(status.review?.detail, "Requested from @chris, team mobile +1 more");
+  assert.deepEqual(status.review?.reviewers, { shown: ["@chris", "team mobile"], remaining: 1 });
 });
 
 test("failed checks and a generic GitHub blocker appear independently", () => {
