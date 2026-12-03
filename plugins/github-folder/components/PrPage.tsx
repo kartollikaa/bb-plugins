@@ -206,9 +206,9 @@ function PrTabs({ url, changedFiles }: { url: string; changedFiles?: number }) {
         <Icon name="MessagesSquare" aria-hidden className="size-4 text-muted-foreground" />Conversation
       </span>
       <button type="button" title="Open Files changed on GitHub" onClick={() => navigate.openUrl(`${url}/files`)}
-        className={cn(tab, "border-transparent text-muted-foreground hover:border-border hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring")}>
+        className={cn(tab, "cursor-pointer border-transparent text-muted-foreground hover:border-border hover:bg-state-hover hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring")}>
         <Icon name="FileCode" aria-hidden className="size-4" />Files changed
-        {changedFiles ? <span className={counter}>{tabCount.format(changedFiles)}</span> : null}
+        {changedFiles ? <><span aria-hidden className={counter}>{tabCount.format(changedFiles)}</span><span className="sr-only">, {tabCount.format(changedFiles)} {changedFiles === 1 ? "file" : "files"}</span></> : null}
         <Icon name="ArrowUpRight" aria-hidden className="size-3.5" />
         <span className="sr-only">, opens on GitHub</span>
       </button>
