@@ -21,8 +21,10 @@ empty `attention` means one of the user's PRs listed because the folder shows al
 
 Clicking a row opens the PR's description, status and recent discussions with inline diff
 excerpts. The status panel shows the PR's lifecycle or merge state, review requests, and check
-counts with failing check names. Use the GitHub link for the full diff and older discussion. The comment field
-posts to the PR or replies to a review discussion as the account named on **Post as @…**.
+totals with a short preview of failing jobs. **View checks** opens the full results on GitHub.
+**View discussion** jumps to review threads when changes are requested. Use **Retry status** if
+status details fail to load. Use the GitHub link for the full diff and older discussion. The
+comment field posts to the PR or replies to a review discussion as the account named on **Post as @…**.
 **Ask an agent** opens bb's new-thread composer. The new thread receives the PR's title, URL,
 status, branch and description in an agent-only input starting with `[github-folder]`.
 

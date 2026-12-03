@@ -2,15 +2,17 @@ import type { GithubPr } from "./github";
 import type { PrDetails } from "./pr-context";
 
 export type StatusTone = "neutral" | "open" | "pending" | "attention" | "ready" | "merged";
-type StatusLine = { text: string; tone: StatusTone; detail?: string; counts?: Pick<StatusLine, "text" | "tone">[] };
+type StatusLine = { text: string; tone: StatusTone; detail?: string };
+type CheckStatusLine = StatusLine & { counts?: StatusLine[]; failures?: { names: string[]; remaining: number } };
 type PrStatus = {
   heading: string;
   tone: StatusTone;
   icon: string;
   detail?: string;
   endedAt?: string;
+  action?: "github" | "discussion";
   review?: StatusLine;
-  checks?: StatusLine;
+  checks?: CheckStatusLine;
 };
 
 const reviewLines: Record<NonNullable<PrDetails["review"]>, StatusLine> = {
@@ -24,20 +26,21 @@ const folderChecks: Record<NonNullable<GithubPr["ci"]>, StatusLine> = {
   passed: { text: "Passed", tone: "ready" },
 };
 
-function checksLine(details?: PrDetails, summary?: GithubPr): StatusLine | undefined {
+function checksLine(details?: PrDetails, summary?: GithubPr): CheckStatusLine | undefined {
   if (!details) return summary?.ci ? folderChecks[summary.ci] : undefined;
   const { failed, pending, passed } = details.checks;
   if (!failed.length && !pending && !passed) return { text: "No checks reported", tone: "neutral" };
   const counts = [
-    ...(failed.length ? [{ text: `${failed.length} failed`, tone: "attention" as const }] : []),
-    ...(pending ? [{ text: `${pending} running`, tone: "pending" as const }] : []),
-    ...(passed ? [{ text: `${passed} passed`, tone: "ready" as const }] : []),
+    ...(failed.length ? [{ text: `${failed.length.toLocaleString()} failed`, tone: "attention" as const }] : []),
+    ...(pending ? [{ text: `${pending.toLocaleString()} running`, tone: "pending" as const }] : []),
+    ...(passed ? [{ text: `${passed.toLocaleString()} passed`, tone: "ready" as const }] : []),
   ];
+  const names = failed.slice(0, 2);
   return {
     text: counts.map((count) => count.text).join(" · "),
     counts,
     tone: failed.length ? "attention" : pending ? "pending" : "ready",
-    detail: failed.length ? failed.slice(0, 3).join(", ") + (failed.length > 3 ? ` +${failed.length - 3} more` : "") : undefined,
+    failures: failed.length ? { names, remaining: failed.length - names.length } : undefined,
   };
 }
 
@@ -48,45 +51,47 @@ function openStatus(
   review: PrDetails["review"] | undefined,
   checks: StatusLine | undefined,
 ): PrStatus {
-  const base = details?.base;
   if ((details?.isDraft ?? summary?.isDraft) || mergeState === "DRAFT") {
-    return { heading: "Draft", tone: "neutral", icon: "GitPullRequestDraft", detail: "Mark ready for review on GitHub." };
+    return { heading: "Draft", tone: "neutral", icon: "GitPullRequestDraft", detail: "Waiting to be marked ready for review.", action: "github" };
   }
   if ((details?.conflicts ?? summary?.conflicts) || mergeState === "DIRTY") {
-    return { heading: "Merge conflicts", tone: "attention", icon: "X", detail: base ? `Resolve conflicts with ${base}.` : "Resolve conflicts with the base branch." };
+    return { heading: "Merge conflicts", tone: "attention", icon: "X", detail: "Resolve conflicts with the base branch before merging.", action: "github" };
   }
   if (mergeState === "BEHIND") {
-    return { heading: "Branch behind", tone: "pending", icon: "GitPullRequest", detail: base ? `Update the branch from ${base}.` : "Update the branch from its base." };
+    return { heading: "Branch behind", tone: "pending", icon: "GitPullRequest", detail: "Update this branch before merging.", action: "github" };
   }
   if (mergeState === "CLEAN") {
-    return { heading: "Ready to merge", tone: "ready", icon: "Check", detail: base ? `Can merge into ${base}.` : undefined };
+    return { heading: "Ready to merge", tone: "ready", icon: "Check" };
   }
   if (mergeState === "HAS_HOOKS") {
     return { heading: "Mergeable with hooks", tone: "open", icon: "GitPullRequest", detail: "GitHub will run repository hooks on merge." };
   }
   if (review === "changes_requested") {
-    return { heading: "Changes requested", tone: "attention", icon: "GitPullRequest", detail: "Review the feedback in the discussion." };
+    return { heading: "Changes requested", tone: "attention", icon: "GitPullRequest", action: "discussion" };
   }
   if (review === "review_required") {
     return { heading: "Awaiting review", tone: "pending", icon: "Clock", detail: "Approval is required before merging." };
   }
   if (mergeState === "BLOCKED") {
-    return { heading: "Merge blocked", tone: "attention", icon: "X", detail: "View the merge requirements on GitHub." };
+    return { heading: "Merge blocked", tone: "attention", icon: "X", detail: "GitHub reports unmet merge requirements.", action: "github" };
   }
   if (checks?.tone === "pending") {
-    return { heading: "Checks running", tone: "pending", icon: "Clock", detail: "GitHub is waiting for check results." };
+    return { heading: "Checks running", tone: "pending", icon: "Clock" };
   }
   if (checks?.tone === "attention" || mergeState === "UNSTABLE") {
-    return { heading: "Checks need attention", tone: "attention", icon: "X", detail: "Open the checks to see what needs fixing." };
+    return { heading: "Checks need attention", tone: "attention", icon: "X" };
   }
   if (!review && details?.requestedReviewers?.length) {
     return { heading: "Review requested", tone: "pending", icon: "Clock" };
   }
-  return { heading: details || summary ? "Open" : "Status pending", tone: "open", icon: "GitPullRequest",
+  if (!details && !summary && (!mergeState || mergeState === "UNKNOWN")) {
+    return { heading: "Loading status", tone: "neutral", icon: "GitPullRequest" };
+  }
+  return { heading: "Open", tone: "open", icon: "GitPullRequest",
     detail: mergeState === "UNKNOWN" ? "GitHub hasn’t provided a merge status yet." : undefined };
 }
 
-export function prStatus(details?: PrDetails, summary?: GithubPr, discussionMergeState?: string | null): PrStatus {
+export function prStatus(details?: PrDetails, summary?: GithubPr, discussionMergeState?: string | null, unavailable = false): PrStatus {
   if (details?.state === "merged") {
     return { heading: "Merged", tone: "merged", icon: "GitMerge",
       detail: details.mergedBy ? `By @${details.mergedBy}` : undefined, endedAt: details.endedAt };
@@ -102,6 +107,9 @@ export function prStatus(details?: PrDetails, summary?: GithubPr, discussionMerg
   const mergeState = !primaryMergeState || primaryMergeState === "UNKNOWN"
     ? discussionMergeState ?? primaryMergeState
     : primaryMergeState;
+  if (unavailable && !summary && (!mergeState || mergeState === "UNKNOWN")) {
+    return { heading: "Status unavailable", tone: "neutral", icon: "GitPullRequest" };
+  }
   return {
     ...openStatus(details, summary, mergeState, review, checks),
     review: reviewLine && requested.length ? {

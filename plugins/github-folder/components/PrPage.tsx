@@ -42,6 +42,7 @@ function PrCompose({ url }: { url: string }) {
   const navigate = useBbNavigate();
   const pluginId = usePluginId();
   const draftRef = useRef<HTMLTextAreaElement>(null);
+  const discussionHeading = useRef<HTMLHeadingElement>(null);
   const [reply, setReply] = useState<ReplyTarget | null>(null);
   const [askAgent, setAskAgent] = useState(false);
   const [posted, setPosted] = useState<{ threadId: string | null; comment: PrComment }[]>([]);
@@ -82,15 +83,24 @@ function PrCompose({ url }: { url: string }) {
 
       <div className="grid grid-cols-1 gap-y-6 border-t border-border pt-5 @3xl:grid-cols-[minmax(0,1fr)_minmax(14rem,.39fr)] @3xl:grid-rows-[auto_1fr] @3xl:gap-x-7">
         <section aria-label="Pull request status" className="min-w-0 @3xl:col-start-2 @3xl:row-start-1 @3xl:border-l @3xl:border-border @3xl:pl-5">
-          <PrStatus url={url} details={pr} summary={summary} mergeState={discussion.data?.mergeState} />
+          <PrStatus
+            url={url}
+            details={pr}
+            summary={summary}
+            mergeState={discussion.data?.mergeState}
+            requestFailed={Boolean(details.error)}
+            refreshing={details.isFetching}
+            onRetry={() => void details.refetch()}
+            onDiscussion={() => discussionHeading.current?.focus()}
+          />
         </section>
         <section aria-labelledby="pr-discussion" className="min-w-0 @3xl:col-start-1 @3xl:row-span-2 @3xl:row-start-1">
           {description ? (
             <Markdown content={description} className="mb-6 border-b border-border pb-5 text-sm" />
           ) : details.error ? (
-            <p className="mb-5 text-sm text-destructive">Couldn’t load the description. <button type="button" onClick={() => void details.refetch()} className="underline">Retry</button></p>
+            <p className="mb-5 text-sm text-muted-foreground">Couldn’t load the description.</p>
           ) : !pr && details.isLoading ? <p role="status" className="mb-5 text-sm text-muted-foreground">Loading the description…</p> : null}
-          <h2 id="pr-discussion" className="mb-3 text-lg font-semibold tracking-tight">Discussion</h2>
+          <h2 id="pr-discussion" ref={discussionHeading} tabIndex={-1} className="mb-3 w-fit rounded-sm text-lg font-semibold tracking-tight focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring">Discussion</h2>
           {discussion.data ? (
             <PrDiscussionView
               discussion={discussion.data}

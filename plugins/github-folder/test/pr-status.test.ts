@@ -18,12 +18,34 @@ test("ready to merge retains a failing check as a separate signal", () => {
 
   assert.equal(status.heading, "Ready to merge");
   assert.equal(status.tone, "ready");
-  assert.equal(status.checks?.detail, "preview");
+  assert.deepEqual(status.checks?.failures, { names: ["preview"], remaining: 0 });
   assert.deepEqual(status.checks?.counts, [
     { text: "1 failed", tone: "attention" },
     { text: "1 running", tone: "pending" },
     { text: "1 passed", tone: "ready" },
   ]);
+});
+
+test("the check preview shows two failing jobs and keeps the full count", () => {
+  const pr = parsePrView({
+    statusCheckRollup: ["build", "preview", "e2e", "lint"].map((name) => ({ name, conclusion: "FAILURE" })),
+  });
+
+  const checks = prStatus(pr).checks;
+
+  assert.equal(checks?.text, "4 failed");
+  assert.deepEqual(checks?.failures, { names: ["build", "preview"], remaining: 2 });
+});
+
+test("an unavailable status is distinct from loading and preserves a known merge state", () => {
+  assert.equal(prStatus().heading, "Loading status");
+  assert.equal(prStatus(undefined, undefined, "UNKNOWN", true).heading, "Status unavailable");
+  assert.equal(prStatus(undefined, undefined, "CLEAN", true).heading, "Ready to merge");
+});
+
+test("changes requested and conflicts offer distinct next actions", () => {
+  assert.equal(prStatus(parsePrView({ reviewDecision: "CHANGES_REQUESTED" })).action, "discussion");
+  assert.equal(prStatus(parsePrView({ mergeStateStatus: "DIRTY" })).action, "github");
 });
 
 test("review requirements identify the requested people and teams", () => {

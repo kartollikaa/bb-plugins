@@ -40,10 +40,18 @@ export function PrDiscussionView({
       {threads.map((thread) => (
         <article key={thread.id} className="min-w-0 py-4 first:pt-0">
           <div className="overflow-hidden rounded-lg border border-border">
-            <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 bg-muted px-3 py-2 text-xs text-muted-foreground">
-              <span className="font-mono wrap-anywhere">{locationOf(thread)}</span>
-              {thread.isResolved ? <span>Resolved</span> : null}
-              {thread.isOutdated ? <span>Outdated</span> : null}
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 bg-muted px-3 py-2 text-xs">
+              <span className="min-w-0 font-mono wrap-anywhere text-muted-foreground">{locationOf(thread)}</span>
+              {thread.isResolved || thread.isOutdated ? (
+                <div className="flex flex-wrap gap-1.5 font-medium">
+                  {thread.isResolved ? (
+                    <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-emerald-800 dark:text-emerald-300">Resolved</span>
+                  ) : null}
+                  {thread.isOutdated ? (
+                    <span className="rounded-full bg-background px-2 py-0.5 text-muted-foreground">Outdated</span>
+                  ) : null}
+                </div>
+              ) : null}
             </div>
             {thread.diff ? (
               <pre tabIndex={0} aria-label={`Diff for ${thread.path}`} className="overflow-x-auto border-t border-border font-mono text-xs">
