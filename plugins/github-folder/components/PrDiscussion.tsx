@@ -38,8 +38,15 @@ export function PrDiscussionView({
 }) {
   const [activeReply, setActiveReply] = useState<string | null>(null);
   const { viewer, openOnGitHub } = commentActions;
+  const discussionThreads = discussion.threads;
+  useEffect(() => {
+    if (activeReply && !discussionThreads.some((thread) => thread.id === activeReply && thread.viewerCanReply)) {
+      setActiveReply(null);
+    }
+  }, [activeReply, discussionThreads]);
+
   const comments = withPosted(discussion.comments, posted, null);
-  const threads = [...discussion.threads].sort((a, b) =>
+  const threads = [...discussionThreads].sort((a, b) =>
     Number(a.isResolved) - Number(b.isResolved) || Number(a.isOutdated) - Number(b.isOutdated));
   if (!threads.length && !comments.length && !discussion.threadCount && !discussion.commentCount) {
     return <p className="text-sm text-muted-foreground">No comments yet.</p>;
