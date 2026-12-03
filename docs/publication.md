@@ -20,7 +20,7 @@ distribution, not community publication. Recheck these sources before acting on 
 | [thread-tree](../plugins/thread-tree) | [v0.2.37](https://github.com/kartollikaa/bb-plugins/tree/thread-tree/v0.2.37) | Published | [Listing](https://getbb.app/marketplace/thread-tree) · [Entry](https://github.com/get-bb/marketplace/blob/main/entries/thread-tree.json) | Submission [#823](https://github.com/get-bb/marketplace/pull/823), merged; PR icon, folder + and touch icons metadata update [#830](https://github.com/get-bb/marketplace/pull/830), merged; session PR row metadata [#930](https://github.com/get-bb/marketplace/pull/930), merged; overview and description update [#958](https://github.com/get-bb/marketplace/pull/958), merged; inactive-projects overview for v0.2.31, trimmed to the 4000-character limit [#962](https://github.com/get-bb/marketplace/pull/962), merged |
 | [thread-switcher](../plugins/thread-switcher) | [v0.1.1](https://github.com/kartollikaa/bb-plugins/tree/thread-switcher/v0.1.1) | Published | [Listing](https://getbb.app/marketplace/thread-switcher) · [Entry](https://github.com/get-bb/marketplace/blob/main/entries/thread-switcher.json) | Submission [#822](https://github.com/get-bb/marketplace/pull/822), merged; pinch gesture description and overview update [#837](https://github.com/get-bb/marketplace/pull/837), open, needs `v1-change` label |
 | [artifacts](../plugins/artifacts) | [v0.1.1](https://github.com/kartollikaa/bb-plugins/tree/artifacts/v0.1.1) | Pending, changes requested | No live listing; [proposed entry](https://github.com/get-bb/marketplace/pull/805/files) | Submission [#805](https://github.com/get-bb/marketplace/pull/805), open |
-| [github-folder](../plugins/github-folder) | [v0.1.0](https://github.com/kartollikaa/bb-plugins/tree/github-folder/v0.1.0) | Pending | No live listing; [proposed entry](https://github.com/get-bb/marketplace/pull/949/files) | Submission [#949](https://github.com/get-bb/marketplace/pull/949), open |
+| [github-folder](../plugins/github-folder) | [v0.1.1](https://github.com/kartollikaa/bb-plugins/tree/github-folder/v0.1.1) | Published | [Listing](https://getbb.app/marketplace/github-folder) · [Entry](https://github.com/get-bb/marketplace/blob/main/entries/github-folder.json) | Submission [#949](https://github.com/get-bb/marketplace/pull/949), merged |
 | [thread-links](../plugins/thread-links) | No public tag | Not submitted | No live listing | None |
 | [mouse-pet](../plugins/mouse-pet) | No public tag | Not submitted | No live listing | None |
 | [kaiten](../plugins/kaiten) | No public tag | Not submitted | No live listing | None |
@@ -74,8 +74,7 @@ A submission needs the plugin's LICENSE and `PLUGIN_OVERVIEW.md`. Each community
 the current marketplace contract before preparing or changing those files. Keep screenshots free
 of private thread names and paths.
 
-Thread Tree's GitHub folder section requires `github-folder` to be installed; that companion's
-submission is pending.
+Thread Tree's GitHub folder section requires the `github-folder` companion plugin.
 
 Live UI (`live-ui`) is an unpublished development plugin with no public release tag,
 community listing or submission PR. Its self-hosted catalog entry tracks this repository's
