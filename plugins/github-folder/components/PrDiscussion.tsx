@@ -1,14 +1,19 @@
-import { useEffect, useRef, useState, type FormEvent, type RefObject } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { Markdown, useBbNavigate } from "@get-bb/plugin-sdk/app";
 import { Icon } from "@/components/ui/icon";
 import { Avatar, Badge, FileToken, PersonToken, ghostButton } from "@/components/Token";
 import { cn } from "@/lib/utils";
 import type { PrComment, PrCommentInput, PrCommentResult, PrDiscussion, PrDiscussionThread } from "@/lib/pr-discussion";
 
-export type ReplyTarget = Pick<PrDiscussionThread, "id" | "path" | "line" | "originalLine" | "isOutdated">;
 type PostedComment = { threadId: string | null; comment: PrComment };
+type CommentActions = {
+  viewer?: string;
+  openOnGitHub: () => void;
+  refreshDiscussion: () => Promise<unknown>;
+  onPost: (input: Omit<PrCommentInput, "url">) => Promise<PrCommentResult>;
+};
 
-function locationOf(thread: ReplyTarget): string {
+function locationOf(thread: PrDiscussionThread): string {
   const line = thread.isOutdated ? thread.originalLine : thread.line;
   return line === null ? thread.path : `${thread.path}:${line}`;
 }
@@ -25,16 +30,14 @@ function withPosted(comments: PrComment[], posted: PostedComment[], threadId: st
 export function PrDiscussionView({
   discussion,
   posted,
-  onReply,
-  openOnGitHub,
-  viewer,
+  commentActions,
 }: {
   discussion: PrDiscussion;
   posted: PostedComment[];
-  onReply: (thread: ReplyTarget) => void;
-  openOnGitHub: () => void;
-  viewer?: string;
+  commentActions: CommentActions;
 }) {
+  const [activeReply, setActiveReply] = useState<string | null>(null);
+  const { viewer, openOnGitHub } = commentActions;
   const comments = withPosted(discussion.comments, posted, null);
   const threads = [...discussion.threads].sort((a, b) =>
     Number(a.isResolved) - Number(b.isResolved) || Number(a.isOutdated) - Number(b.isOutdated));
@@ -73,12 +76,12 @@ export function PrDiscussionView({
             </button>
           ) : null}
           <CommentList comments={withPosted(thread.comments, posted, thread.id)} viewer={viewer} />
-          {thread.viewerCanReply ? (
-            <button type="button" className={cn("mt-2 ml-7", ghostButton)} onClick={() => onReply(thread)}>
-              <Icon name="Reply" aria-hidden className="size-3.5 text-muted-foreground" />
-              Reply <span className="sr-only">to {locationOf(thread)}</span>
-            </button>
-          ) : null}
+          <ReviewReply
+            thread={thread}
+            open={activeReply === thread.id && thread.viewerCanReply}
+            onOpenChange={(open) => setActiveReply(open ? thread.id : null)}
+            commentActions={commentActions}
+          />
         </article>
       ))}
       {comments.length ? (
@@ -96,6 +99,38 @@ export function PrDiscussionView({
       ) : null}
     </div>
   );
+}
+
+function ReviewReply({ thread, open, onOpenChange, commentActions }: {
+  thread: PrDiscussionThread;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  commentActions: CommentActions;
+}) {
+  const button = useRef<HTMLButtonElement>(null);
+  return (
+    <>
+      {thread.viewerCanReply ? (
+        <button ref={button} type="button" className={cn("mt-2 ml-7", ghostButton)} aria-expanded={open} onClick={() => onOpenChange(!open)}>
+          <Icon name="Reply" aria-hidden className="size-3.5 text-muted-foreground" />
+          Reply <span className="sr-only">to {locationOf(thread)}</span>
+        </button>
+      ) : null}
+      <PrCommentComposer {...commentActions} visibleComments={thread.comments} reply={{
+        thread,
+        open,
+        cancel: () => {
+          onOpenChange(false);
+          button.current?.focus({ preventScroll: true });
+        },
+      }} />
+    </>
+  );
+}
+
+function focusReply(field: HTMLTextAreaElement | null) {
+  field?.focus({ preventScroll: true });
+  field?.scrollIntoView({ block: "nearest", inline: "nearest" });
 }
 
 function CommentList({ comments, viewer }: { comments: PrComment[]; viewer?: string }) {
@@ -128,41 +163,31 @@ function CommentList({ comments, viewer }: { comments: PrComment[]; viewer?: str
 }
 
 export function PrCommentComposer({
-  draftRef,
   viewer,
   reply,
-  clearReply,
   visibleComments,
   openOnGitHub,
   refreshDiscussion,
   onPost,
-}: {
-  draftRef: RefObject<HTMLTextAreaElement | null>;
-  viewer?: string;
-  reply: ReplyTarget | null;
-  clearReply: () => void;
+}: CommentActions & {
+  reply?: { thread: PrDiscussionThread; open: boolean; cancel: () => void };
   visibleComments?: PrComment[];
-  openOnGitHub: () => void;
-  refreshDiscussion: () => Promise<unknown>;
-  onPost: (input: Omit<PrCommentInput, "url">) => Promise<PrCommentResult>;
 }) {
-  const [drafts, setDrafts] = useState<Record<string, string>>({});
-  const [feedback, setFeedback] = useState<{ target: string; message: string; error: boolean } | null>(null);
+  const fieldId = useId();
+  const [draft, setDraft] = useState("");
+  const [feedback, setFeedback] = useState<{ message: string; error: boolean } | null>(null);
   const [isPosting, setIsPosting] = useState(false);
   const posting = useRef(false);
-  const [unconfirmed, setUnconfirmed] = useState<Record<string, { body: string; viewer: string; knownIds: Set<string> }>>({});
-  const target = reply?.id ?? "pr";
-  const draft = drafts[target] ?? "";
-  const attempt = unconfirmed[target];
+  const [attempt, setAttempt] = useState<{ body: string; viewer: string; knownIds: Set<string> }>();
   const waiting = attempt?.body === draft.trim();
 
   useEffect(() => {
     if (!attempt || !visibleComments?.some((comment) =>
       !attempt.knownIds.has(comment.id) && comment.author?.login === attempt.viewer && comment.body === attempt.body)) return;
-    setUnconfirmed(({ [target]: _, ...previous }) => previous);
-    setDrafts((previous) => previous[target]?.trim() === attempt.body ? { ...previous, [target]: "" } : previous);
-    setFeedback({ target, message: "Comment found on GitHub.", error: false });
-  }, [attempt, target, visibleComments]);
+    setAttempt(undefined);
+    setDraft((previous) => previous.trim() === attempt.body ? "" : previous);
+    setFeedback({ message: "Comment found on GitHub.", error: false });
+  }, [attempt, visibleComments]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -173,17 +198,17 @@ export function PrCommentComposer({
     setIsPosting(true);
     setFeedback(null);
     try {
-      const result = await onPost({ viewer, body, threadId: reply?.id ?? null });
+      const result = await onPost({ viewer, body, threadId: reply?.thread.id ?? null });
       if (result.state === "posted") {
-        setDrafts((previous) => ({ ...previous, [target]: "" }));
-        setFeedback({ target, message: reply ? "Reply posted on GitHub." : "Comment posted on GitHub.", error: false });
+        setDraft("");
+        setFeedback({ message: reply ? "Reply posted on GitHub." : "Comment posted on GitHub.", error: false });
       } else if (result.state === "rejected") {
-        setFeedback({ target, message: result.message, error: true });
+        setFeedback({ message: result.message, error: true });
       } else {
-        setUnconfirmed((previous) => ({ ...previous, [target]: { body, viewer, knownIds } }));
+        setAttempt({ body, viewer, knownIds });
       }
     } catch {
-      setUnconfirmed((previous) => ({ ...previous, [target]: { body, viewer, knownIds } }));
+      setAttempt({ body, viewer, knownIds });
       void refreshDiscussion().catch(() => undefined);
     } finally {
       posting.current = false;
@@ -191,50 +216,39 @@ export function PrCommentComposer({
     }
   }
 
+  if (reply && !reply.open) return null;
+
   return (
-    <form className="space-y-2" onSubmit={submit}>
-      <div className="flex flex-wrap items-baseline justify-between gap-x-2">
-        <h2 className="text-lg font-semibold tracking-tight">{reply ? "Reply to discussion" : "Comment on PR"}</h2>
-      </div>
-      {reply ? (
-        <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
-          <span>Replying on</span>
-          <span className="inline-flex max-w-full items-center gap-1 rounded-md border border-border bg-background py-0.5 pr-0.5 pl-2 text-foreground">
-            <Icon name="FileCode" aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
-            <span className="font-mono wrap-anywhere">{locationOf(reply)}</span>
-            <button type="button" title="Comment on the pull request instead" onClick={() => { clearReply(); draftRef.current?.focus(); }}
-              className="grid size-5 shrink-0 place-items-center rounded-sm text-muted-foreground hover:bg-state-hover hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring">
-              <Icon name="X" aria-hidden className="size-3.5" /><span className="sr-only">Cancel reply, comment on the pull request instead</span>
-            </button>
-          </span>
-        </div>
-      ) : null}
-      <label htmlFor="github-folder-pr-draft" className="sr-only">{reply ? `Reply to ${locationOf(reply)}` : "Comment text"}</label>
+    <form className={cn("space-y-2", reply && "mt-2 ml-7")} onSubmit={submit}>
+      {reply ? null : <h2 className="text-lg font-semibold tracking-tight">Comment on PR</h2>}
+      <label htmlFor={fieldId} className="sr-only">{reply ? `Reply to ${locationOf(reply.thread)}` : "Comment text"}</label>
       <textarea
-        ref={draftRef}
-        id="github-folder-pr-draft"
+        ref={reply ? focusReply : undefined}
+        id={fieldId}
         className="block min-h-24 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm placeholder:text-muted-foreground"
         placeholder={reply ? "Write a reply…" : "Write a comment…"}
         value={draft}
         maxLength={10_000}
         readOnly={isPosting}
         onChange={(event) => {
-          const body = event.currentTarget.value;
-          setDrafts((previous) => ({ ...previous, [target]: body }));
-          if (feedback?.target === target) setFeedback(null);
+          setDraft(event.currentTarget.value);
+          if (feedback) setFeedback(null);
         }}
       />
-      {viewer ? (
-        <button type="submit" disabled={isPosting || waiting || !draft.trim()} className="rounded-md bg-primary px-3 py-1.5 text-sm font-semibold text-primary-foreground enabled:hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-50">
-          {isPosting ? "Posting…" : `Post as @${viewer}`}
-        </button>
-      ) : <p className="text-xs text-muted-foreground">Posting is available after GitHub connects.</p>}
+      <div className="flex flex-wrap items-center gap-2">
+        {viewer ? (
+          <button type="submit" disabled={isPosting || waiting || !draft.trim()} className="rounded-md bg-primary px-3 py-1.5 text-sm font-semibold text-primary-foreground enabled:hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-50">
+            {isPosting ? "Posting…" : `Post as @${viewer}`}
+          </button>
+        ) : <p className="text-xs text-muted-foreground">Posting is available after GitHub connects.</p>}
+        {reply ? <button type="button" className={ghostButton} onClick={reply.cancel}>Cancel</button> : null}
+      </div>
       {waiting ? (
         <p role="alert" className="text-xs text-muted-foreground">
           GitHub didn’t confirm the comment. <button type="button" className="font-medium text-foreground underline underline-offset-2" onClick={openOnGitHub}>Check on GitHub<Icon name="ArrowUpRight" aria-hidden className="ml-0.5 inline size-3 align-[-1px]" /></button>
         </p>
       ) : null}
-      {feedback?.target === target ? (
+      {feedback ? (
         <p role={feedback.error ? "alert" : "status"} className={cn("text-xs", feedback.error ? "text-destructive" : "text-muted-foreground")}>
           {feedback.message}
         </p>

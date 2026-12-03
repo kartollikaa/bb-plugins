@@ -58,8 +58,8 @@ label wraps inside its token; it never truncates the only copy of the value.
   Teams have no profile page here, so a team reviewer is a static token.
 - **Discussion.** The thread header uses a file-location token and state badges. Comment authors use
   person tokens. Reply, earlier replies and full discussion become ghost buttons with icons.
-- **Comment composer.** "Post as @viewer" is the page's primary button. A reply target shows as a
-  file-location token with a clear button that returns to a PR comment.
+- **Comment composer.** "Post as @viewer" names the GitHub account. Reply opens and focuses a field
+  beneath the selected review thread. Cancel closes the field, keeps the draft and returns focus to Reply.
 
 ## Data the page needs
 

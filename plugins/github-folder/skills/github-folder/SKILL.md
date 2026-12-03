@@ -27,8 +27,9 @@ a branch chip copies its name, a label opens the repo's PRs with that label, and
 file chip opens it on GitHub. The status panel shows the PR's lifecycle or merge state, review requests, and check
 totals with a short preview of failing jobs. **View checks** opens the full results on GitHub.
 **View discussion** jumps to review threads when changes are requested. Use **Retry status** if
-status details fail to load. Use the GitHub link for the full diff and older discussion. The
-comment field posts to the PR or replies to a review discussion as the account named on **Post as @…**.
+status details fail to load. Use the GitHub link for the full diff and older discussion. **Reply**
+opens and focuses a field below that discussion. **Comment on PR** adds a general comment. Both
+post as the account named on **Post as @…**.
 A GitHub-style tab row under the composer has **Files changed**, which opens that tab on GitHub
 in the browser. The **Ask an agent** composer is always open under the header. The new thread receives the PR's title, URL,
 status, branch and description in an agent-only input starting with `[github-folder]`.

@@ -12,8 +12,8 @@ import {
 import { Icon } from "@/components/ui/icon";
 import { PrStatus } from "@/components/PrStatus";
 import { BranchToken, CopyToken, DiffStatToken, LabelToken, PersonToken } from "@/components/Token";
-import { PrDiscussionView, PrCommentComposer, type ReplyTarget } from "@/components/PrDiscussion";
-import type { PrComment } from "@/lib/pr-discussion";
+import { PrDiscussionView, PrCommentComposer } from "@/components/PrDiscussion";
+import type { PrComment, PrCommentInput } from "@/lib/pr-discussion";
 import { rpcContract } from "@/lib/contract";
 import type { GithubPr } from "@/lib/github";
 import type { PrDetails } from "@/lib/pr-context";
@@ -44,14 +44,25 @@ function PrCompose({ url }: { url: string }) {
   const rpc = useRpc<typeof rpcContract>();
   const navigate = useBbNavigate();
   const pluginId = usePluginId();
-  const draftRef = useRef<HTMLTextAreaElement>(null);
   const discussionHeading = useRef<HTMLHeadingElement>(null);
-  const [reply, setReply] = useState<ReplyTarget | null>(null);
   const [posted, setPosted] = useState<{ threadId: string | null; comment: PrComment }[]>([]);
   const pr = details.data?.pr;
   const author = pr?.author || summary?.author;
   const description = pr ? displayDescription(pr.body, (asset) =>
     `/api/v1/plugins/${encodeURIComponent(pluginId)}/http/pr-image?pr=${encodeURIComponent(url)}&asset=${asset}`) : "";
+  const commentActions = {
+    viewer: discussion.data?.viewer,
+    openOnGitHub: () => navigate.openUrl(url),
+    refreshDiscussion: discussion.refetch,
+    onPost: async (input: Omit<PrCommentInput, "url">) => {
+      const result = await rpc.call("postPrComment", { url, ...input });
+      if (result.state === "posted") setPosted((previous) => {
+        if (previous.some(({ comment }) => comment.id === result.comment.id)) return previous;
+        return [...previous, { threadId: input.threadId, comment: result.comment }];
+      });
+      return result;
+    },
+  };
 
   return (
     <section aria-label="Pull request details" className="@container mx-auto min-h-full w-full max-w-[70rem] px-4 py-5 @lg:px-7 @3xl:px-9 @3xl:py-7">
@@ -103,12 +114,7 @@ function PrCompose({ url }: { url: string }) {
             <PrDiscussionView
               discussion={discussion.data}
               posted={posted}
-              onReply={(thread) => {
-                setReply(thread);
-                draftRef.current?.focus();
-              }}
-              openOnGitHub={() => navigate.openUrl(url)}
-              viewer={discussion.data.viewer}
+              commentActions={commentActions}
             />
           ) : null}
           {discussion.error ? (
@@ -116,23 +122,7 @@ function PrCompose({ url }: { url: string }) {
           ) : discussion.isLoading ? <p role="status" className="text-sm text-muted-foreground">Loading discussions…</p> : null}
         </section>
         <section className="min-w-0 border-t border-border pt-4 @3xl:col-start-2 @3xl:row-start-2 @3xl:border-l @3xl:border-t-0 @3xl:pt-0 @3xl:pl-5">
-          <PrCommentComposer
-            draftRef={draftRef}
-            viewer={discussion.data?.viewer}
-            reply={reply}
-            clearReply={() => setReply(null)}
-            openOnGitHub={() => navigate.openUrl(url)}
-            visibleComments={reply ? discussion.data?.threads.find((thread) => thread.id === reply.id)?.comments : discussion.data?.comments}
-            refreshDiscussion={discussion.refetch}
-            onPost={async (input) => {
-              const result = await rpc.call("postPrComment", { url, ...input });
-              if (result.state === "posted") setPosted((previous) => {
-                if (previous.some(({ comment }) => comment.id === result.comment.id)) return previous;
-                return [...previous, { threadId: input.threadId, comment: result.comment }];
-              });
-              return result;
-            }}
-          />
+          <PrCommentComposer {...commentActions} visibleComments={discussion.data?.comments} />
         </section>
       </div>
     </section>
