@@ -19,8 +19,9 @@ error, fetchedAt }`; each item has `pr` (`url`, `number`, `title`, `repo`, `owne
 `review`, `changes_requested`, `ci_failed`, `conflicts`, `ready`, `assigned`, `mentioned`. An
 empty `attention` means one of the user's PRs listed because the folder shows all of them.
 
-Clicking a row opens the PR's description, merge state and recent discussions with their inline
-diff excerpts. Use the GitHub link for the full diff and older discussion. The comment field
+Clicking a row opens the PR's description, status and recent discussions with inline diff
+excerpts. The status panel shows the PR's lifecycle or merge state, review requests, and check
+counts with failing check names. Use the GitHub link for the full diff and older discussion. The comment field
 posts to the PR or replies to a review discussion as the account named on **Post as @…**.
 **Ask an agent** opens bb's new-thread composer. The new thread receives the PR's title, URL,
 status, branch and description in an agent-only input starting with `[github-folder]`.

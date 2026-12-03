@@ -11,7 +11,12 @@ export const PR_VIEW_FIELDS = [
   "headRefName",
   "baseRefName",
   "reviewDecision",
+  "reviewRequests",
   "mergeable",
+  "mergeStateStatus",
+  "mergedAt",
+  "mergedBy",
+  "closedAt",
   "additions",
   "deletions",
   "changedFiles",
@@ -40,6 +45,10 @@ export const prDetailsSchema = z.object({
   changedFiles: z.number(),
   labels: z.array(z.string()),
   checks: z.object({ failed: z.array(z.string()), pending: z.number(), passed: z.number() }),
+  mergeState: z.string().nullable().optional(),
+  endedAt: z.string().optional(),
+  mergedBy: z.string().optional(),
+  requestedReviewers: z.array(z.string()).optional(),
 });
 export type PrDetails = z.infer<typeof prDetailsSchema>;
 
@@ -69,7 +78,7 @@ function checksOf(rollup: unknown): PrDetails["checks"] {
     // CheckRun reports status + conclusion; legacy StatusContext reports only state.
     const outcome = (str(entry.conclusion) || str(entry.state) || str(entry.status)).toUpperCase();
     const name = str(entry.name) || str(entry.context) || "check";
-    if (["FAILURE", "ERROR", "TIMED_OUT", "CANCELLED", "ACTION_REQUIRED", "STARTUP_FAILURE"].includes(outcome)) checks.failed.push(name);
+    if (["FAILURE", "ERROR", "TIMED_OUT", "CANCELLED", "ACTION_REQUIRED", "STARTUP_FAILURE", "STALE"].includes(outcome)) checks.failed.push(name);
     else if (["SUCCESS", "NEUTRAL", "SKIPPED"].includes(outcome)) checks.passed += 1;
     else checks.pending += 1;
   }
@@ -82,6 +91,14 @@ export function parsePrView(raw: unknown): PrDetails {
   const url = str(node.url);
   const state = str(node.state).toUpperCase();
   const decision = str(node.reviewDecision);
+  const requestedReviewers = Array.isArray(node.reviewRequests)
+    ? [...new Set(node.reviewRequests.map((entry) => {
+        const reviewer = obj(entry);
+        const login = str(reviewer.login);
+        const team = str(reviewer.slug);
+        return login ? `@${login}` : team ? `team ${team}` : "";
+      }).filter(Boolean))]
+    : [];
   return {
     url,
     repo: parsePrUrl(url)?.repo ?? "",
@@ -107,6 +124,10 @@ export function parsePrView(raw: unknown): PrDetails {
     changedFiles: num(node.changedFiles),
     labels: Array.isArray(node.labels) ? node.labels.map((label) => str(obj(label).name)).filter(Boolean) : [],
     checks: checksOf(node.statusCheckRollup),
+    mergeState: str(node.mergeStateStatus) || null,
+    endedAt: state === "MERGED" ? str(node.mergedAt) : state === "CLOSED" ? str(node.closedAt) : "",
+    mergedBy: state === "MERGED" ? str(obj(node.mergedBy).login) : "",
+    requestedReviewers,
   };
 }
 

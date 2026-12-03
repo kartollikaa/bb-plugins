@@ -24,7 +24,9 @@ bb plugin dev
   PR's repository. Pure, covered by `test/`.
 - `components/PrPage.tsx`: the `pr` nav panel, `/plugins/github-folder/pr/<owner>/<repo>/<n>`.
   The header draws from the folder data, then the description and discussion load independently.
-  The page shows GitHub's merge state beside open discussions with their diff excerpts. Its GitHub
+  The status panel separates the PR's lifecycle and merge state from review and check results,
+  and shows final timestamps for merged and closed PRs. The main column shows open discussions
+  with their diff excerpts. The GitHub
   link opens the full PR. **Ask an agent** opens bb's `NewThreadComposer` and starts a thread
   with the PR context as an `agent-only` input. A row hover only warms the description cache.
 - `components/PrDiscussion.tsx` and `lib/pr-discussion.ts`: a bounded page of recent GitHub

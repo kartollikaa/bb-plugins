@@ -10,6 +10,7 @@ import {
   type PluginNavPanelProps,
 } from "@get-bb/plugin-sdk/app";
 import { Icon } from "@/components/ui/icon";
+import { PrStatus } from "@/components/PrStatus";
 import { PrDiscussionView, PrCommentComposer, type ReplyTarget } from "@/components/PrDiscussion";
 import type { PrComment } from "@/lib/pr-discussion";
 import { rpcContract } from "@/lib/contract";
@@ -20,7 +21,6 @@ import {
   parsePrUrl,
   prSubPath,
   prUrlFromSubPath,
-  type PrDetails,
 } from "@/lib/pr-context";
 
 export function PrPage({ subPath }: PluginNavPanelProps) {
@@ -81,8 +81,8 @@ function PrCompose({ url }: { url: string }) {
       {askAgent ? <AgentComposer url={url} repo={target.repo} context={details.data?.context} /> : null}
 
       <div className="grid grid-cols-1 gap-y-6 border-t border-border pt-5 @3xl:grid-cols-[minmax(0,1fr)_minmax(14rem,.39fr)] @3xl:grid-rows-[auto_1fr] @3xl:gap-x-7">
-        <section aria-label="Merge status" className="min-w-0 @3xl:col-start-2 @3xl:row-start-1 @3xl:border-l @3xl:border-border @3xl:pl-5">
-          <PrMergeStatus details={pr} summary={summary} mergeState={discussion.data?.mergeState} />
+        <section aria-label="Pull request status" className="min-w-0 @3xl:col-start-2 @3xl:row-start-1 @3xl:border-l @3xl:border-border @3xl:pl-5">
+          <PrStatus url={url} details={pr} summary={summary} mergeState={discussion.data?.mergeState} />
         </section>
         <section aria-labelledby="pr-discussion" className="min-w-0 @3xl:col-start-1 @3xl:row-span-2 @3xl:row-start-1">
           {description ? (
@@ -153,47 +153,6 @@ function AgentComposer({ url, repo, context }: { url: string; repo: string; cont
         }}
       />
     </div>
-  );
-}
-
-function PrMergeStatus({ details, summary, mergeState }: { details?: PrDetails; summary?: GithubPr; mergeState?: string | null }) {
-  const isClosed = details?.state === "closed" || details?.state === "merged";
-  const conflict = details?.conflicts ?? summary?.conflicts;
-  const draft = details?.isDraft ?? summary?.isDraft;
-  const review = details ? details.review : summary?.review;
-  const failed = details?.checks.failed ?? [];
-  const checksPending = details ? details.checks.pending > 0 : summary?.ci === "pending";
-  const checksFailed = details ? failed.length > 0 : summary?.ci === "failed";
-  const blocked = !isClosed && (conflict || draft || mergeState === "BLOCKED" || mergeState === "DIRTY" || mergeState === "BEHIND");
-  const heading = isClosed ? (details?.state === "merged" ? "Merged" : "Closed") :
-    blocked ? "Merge blocked" : mergeState === "CLEAN" ? "Ready to merge" : "Merge status";
-  const reasons = [
-    conflict || mergeState === "DIRTY" ? "Merge conflicts" : "",
-    draft ? "Draft pull request" : "",
-    mergeState === "BEHIND" ? "Branch is behind the base branch" : "",
-    review === "changes_requested" ? "Changes requested" : review === "review_required" ? "Review required" : review === "approved" ? "Review approved" : "",
-    checksFailed ? "Failed checks" : checksPending ? "Checks running" :
-      details?.checks.passed || summary?.ci === "passed" ? "Checks passed" : "",
-  ].filter(Boolean);
-
-  return (
-    <>
-      <h2 className="flex items-start gap-2 text-lg font-semibold tracking-tight">
-        {blocked ? <span aria-hidden className="mt-2.5 size-2 shrink-0 rounded-full bg-destructive" /> : null}
-        {heading}
-      </h2>
-      {!isClosed && reasons.length ? (
-        <ul className="mt-2 space-y-2.5 text-sm">
-          {reasons.map((reason) => <li key={reason}>
-            <span className="font-medium">{reason}</span>
-            {reason === "Failed checks" && failed.length ? (
-              <p className="mt-0.5 text-xs text-muted-foreground wrap-anywhere">{failed.slice(0, 4).join(", ")}{failed.length > 4 ? ` and ${failed.length - 4} more` : ""}</p>
-            ) : null}
-          </li>)}
-        </ul>
-      ) : null}
-      {!isClosed && !blocked && mergeState !== "CLEAN" && reasons.length === 0 ? <p className="mt-1 text-sm text-muted-foreground">Awaiting status from GitHub.</p> : null}
-    </>
   );
 }
 
