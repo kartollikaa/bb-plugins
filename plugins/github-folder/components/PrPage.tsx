@@ -200,7 +200,8 @@ function PrMeta({ author, pr }: { author?: string; pr?: PrDetails }) {
   const hasBranches = Boolean(pr?.head && pr.base);
   const labels = pr?.labels ?? [];
   const hasStats = Boolean(pr && (pr.changedFiles > 0 || pr.additions > 0 || pr.deletions > 0));
-  if (!author && !hasBranches && labels.length === 0 && !hasStats) return null;
+  const hasAnyBranch = Boolean(pr?.head || pr?.base);
+  if (!author && !hasAnyBranch && labels.length === 0 && !hasStats) return null;
   return (
     <div className="mt-3 flex max-w-4xl flex-col gap-2 text-sm">
       {author || hasStats ? (
@@ -216,7 +217,7 @@ function PrMeta({ author, pr }: { author?: string; pr?: PrDetails }) {
           ) : null}
         </div>
       ) : null}
-      {pr?.head || pr?.base ? (
+      {pr && hasAnyBranch ? (
         <div role="group" aria-label={branchSummary(pr.head, pr.base)} className="flex flex-wrap items-center gap-1.5">
           {pr.head ? <BranchChip role="From" name={pr.head} /> : null}
           {hasBranches ? <Icon name="ArrowRight" aria-hidden className="hidden size-3.5 shrink-0 text-muted-foreground @md:block" /> : null}
