@@ -29,7 +29,8 @@ totals with a short preview of failing jobs. **View checks** opens the full resu
 **View discussion** jumps to review threads when changes are requested. Use **Retry status** if
 status details fail to load. Use the GitHub link for the full diff and older discussion. The
 comment field posts to the PR or replies to a review discussion as the account named on **Post as @…**.
-The **Ask an agent** composer is always open under the header. The new thread receives the PR's title, URL,
+A GitHub-style tab row under the composer has **Files changed**, which opens that tab on GitHub
+in the browser. The **Ask an agent** composer is always open under the header. The new thread receives the PR's title, URL,
 status, branch and description in an agent-only input starting with `[github-folder]`.
 
 The command refreshes from GitHub first. It reads every `gh` login on the bb server machine;

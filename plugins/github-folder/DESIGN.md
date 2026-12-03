@@ -51,6 +51,8 @@ label wraps inside its token; it never truncates the only copy of the value.
   row. Order and grouping stay as they are.
 - **Agent composer.** Directly under the meta block, full width, labelled "Ask an agent". While the
   project resolves it keeps its height.
+- **Section tabs.** Under the composer, a GitHub-style tab row: **Conversation** is this page and
+  stays selected; **Files changed**, with the file count and ↗, opens that tab on GitHub.
 - **Status card.** Unchanged structure. Requested reviewers render as person tokens, and the viewer's
   own request is highlighted. Each failing check name links to its run when GitHub returns a URL.
   Teams have no profile page here, so a team reviewer is a static token.

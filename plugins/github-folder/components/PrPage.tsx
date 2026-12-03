@@ -17,6 +17,7 @@ import type { PrComment } from "@/lib/pr-discussion";
 import { rpcContract } from "@/lib/contract";
 import type { GithubPr } from "@/lib/github";
 import type { PrDetails } from "@/lib/pr-context";
+import { cn } from "@/lib/utils";
 import {
   PR_PANEL_PATH,
   displayDescription,
@@ -75,7 +76,9 @@ function PrCompose({ url }: { url: string }) {
 
       <AgentComposer url={url} repo={target.repo} context={details.data?.context} />
 
-      <div className="grid grid-cols-1 gap-y-6 border-t border-border pt-5 @3xl:grid-cols-[minmax(0,1fr)_minmax(14rem,.39fr)] @3xl:grid-rows-[auto_1fr] @3xl:gap-x-7">
+      <PrTabs url={url} changedFiles={pr?.changedFiles} />
+
+      <div className="grid grid-cols-1 gap-y-6 pt-5 @3xl:grid-cols-[minmax(0,1fr)_minmax(14rem,.39fr)] @3xl:grid-rows-[auto_1fr] @3xl:gap-x-7">
         <section aria-label="Pull request status" className="min-w-0 @3xl:col-start-2 @3xl:row-start-1 @3xl:border-l @3xl:border-border @3xl:pl-5">
           <PrStatus
             url={url}
@@ -188,6 +191,28 @@ function PrIndex() {
         </button>
       ))}
     </div>
+  );
+}
+
+const tabCount = new Intl.NumberFormat();
+
+function PrTabs({ url, changedFiles }: { url: string; changedFiles?: number }) {
+  const navigate = useBbNavigate();
+  const tab = "-mb-px inline-flex min-h-10 items-center gap-1.5 border-b-2 px-3 text-sm";
+  const counter = "rounded-full bg-foreground/8 px-1.5 text-xs tabular-nums text-muted-foreground";
+  return (
+    <nav aria-label="Pull request sections" className="flex flex-wrap border-b border-border">
+      <span aria-current="page" className={cn(tab, "border-foreground font-semibold text-foreground")}>
+        <Icon name="MessagesSquare" aria-hidden className="size-4 text-muted-foreground" />Conversation
+      </span>
+      <button type="button" title="Open Files changed on GitHub" onClick={() => navigate.openUrl(`${url}/files`)}
+        className={cn(tab, "border-transparent text-muted-foreground hover:border-border hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring")}>
+        <Icon name="FileCode" aria-hidden className="size-4" />Files changed
+        {changedFiles ? <span className={counter}>{tabCount.format(changedFiles)}</span> : null}
+        <Icon name="ArrowUpRight" aria-hidden className="size-3.5" />
+        <span className="sr-only">, opens on GitHub</span>
+      </button>
+    </nav>
   );
 }
 
