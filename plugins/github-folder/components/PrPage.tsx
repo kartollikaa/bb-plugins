@@ -15,6 +15,8 @@ import { PrDiscussionView, PrCommentComposer, type ReplyTarget } from "@/compone
 import type { PrComment } from "@/lib/pr-discussion";
 import { rpcContract } from "@/lib/contract";
 import type { GithubPr } from "@/lib/github";
+import type { PrDetails } from "@/lib/pr-context";
+import { cn } from "@/lib/utils";
 import {
   PR_PANEL_PATH,
   displayDescription,
@@ -71,12 +73,7 @@ function PrCompose({ url }: { url: string }) {
         <h1 className="max-w-4xl text-2xl font-semibold tracking-tight wrap-break-word @3xl:text-3xl">
           {pr?.title ?? summary?.title ?? `Pull request #${target.number}`}
         </h1>
-        {author || pr?.head ? (
-          <div className="mt-2 flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm text-muted-foreground">
-            {author ? <span>@{author}</span> : null}
-            {pr?.head && pr.base ? <span className="font-mono text-xs wrap-anywhere">{pr.head} → {pr.base}</span> : null}
-          </div>
-        ) : null}
+        <PrMeta author={author} pr={pr} />
       </header>
 
       {askAgent ? <AgentComposer url={url} repo={target.repo} context={details.data?.context} /> : null}
@@ -193,5 +190,60 @@ function PrIndex() {
         </button>
       ))}
     </div>
+  );
+}
+
+const count = new Intl.NumberFormat();
+const chip = "inline-flex max-w-full items-center rounded-md border border-border bg-muted/60 px-2 py-0.5 text-xs text-foreground";
+
+function PrMeta({ author, pr }: { author?: string; pr?: PrDetails }) {
+  const hasBranches = Boolean(pr?.head && pr.base);
+  const labels = pr?.labels ?? [];
+  const hasStats = Boolean(pr && (pr.changedFiles > 0 || pr.additions > 0 || pr.deletions > 0));
+  if (!author && !hasBranches && labels.length === 0 && !hasStats) return null;
+  return (
+    <div className="mt-3 flex max-w-4xl flex-col gap-2 text-sm">
+      {author || hasStats ? (
+        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+          {author ? <span className="font-medium text-foreground wrap-anywhere">@{author}</span> : null}
+          {hasStats && pr ? (
+            <span className="text-xs text-muted-foreground tabular-nums">
+              <span className="sr-only">Changes: </span>
+              {pr.changedFiles > 0 ? `${count.format(pr.changedFiles)} ${pr.changedFiles === 1 ? "file" : "files"} · ` : ""}
+              <span className="text-emerald-700 dark:text-emerald-300"><span aria-hidden>+{count.format(pr.additions)}</span><span className="sr-only">{count.format(pr.additions)} additions</span></span>{" "}
+              <span className="text-red-600 dark:text-red-400"><span aria-hidden>−{count.format(pr.deletions)}</span><span className="sr-only">{count.format(pr.deletions)} deletions</span></span>
+            </span>
+          ) : null}
+        </div>
+      ) : null}
+      {pr?.head || pr?.base ? (
+        <div role="group" aria-label={branchSummary(pr.head, pr.base)} className="flex flex-wrap items-center gap-1.5">
+          {pr.head ? <BranchChip role="From" name={pr.head} /> : null}
+          {hasBranches ? <Icon name="ArrowRight" aria-hidden className="hidden size-3.5 shrink-0 text-muted-foreground @md:block" /> : null}
+          {pr.base ? <BranchChip role="Into" name={pr.base} /> : null}
+        </div>
+      ) : null}
+      {labels.length > 0 ? (
+        <ul aria-label="Labels" className="flex flex-wrap gap-1.5">
+          {labels.map((label) => (
+            <li key={label} className={cn(chip, "text-muted-foreground wrap-anywhere")}>{label}</li>
+          ))}
+        </ul>
+      ) : null}
+    </div>
+  );
+}
+
+function branchSummary(head: string, base: string) {
+  if (head && base) return `Merge source branch ${head} into target branch ${base}`;
+  return head ? `Source branch ${head}` : `Target branch ${base}`;
+}
+
+function BranchChip({ role, name }: { role: "From" | "Into"; name: string }) {
+  return (
+    <span className={cn(chip, "gap-1.5")}>
+      <span className="shrink-0 text-muted-foreground">{role}</span>
+      <span className="font-mono wrap-anywhere">{name}</span>
+    </span>
   );
 }

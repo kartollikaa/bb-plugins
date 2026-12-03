@@ -20,7 +20,8 @@ error, fetchedAt }`; each item has `pr` (`url`, `number`, `title`, `repo`, `owne
 empty `attention` means one of the user's PRs listed because the folder shows all of them.
 
 Clicking a row opens the PR's description, status and recent discussions with inline diff
-excerpts. The status panel shows the PR's lifecycle or merge state, review requests, and check
+excerpts. The header under the title lists the author, file and line counts, **From** / **Into**
+branch chips and the PR's GitHub labels, hiding whatever the PR lacks. The status panel shows the PR's lifecycle or merge state, review requests, and check
 totals with a short preview of failing jobs. **View checks** opens the full results on GitHub.
 **View discussion** jumps to review threads when changes are requested. Use **Retry status** if
 status details fail to load. Use the GitHub link for the full diff and older discussion. The

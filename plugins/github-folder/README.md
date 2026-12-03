@@ -24,6 +24,8 @@ bb plugin dev
   PR's repository. Pure, covered by `test/`.
 - `components/PrPage.tsx`: the `pr` nav panel, `/plugins/github-folder/pr/<owner>/<repo>/<n>`.
   The header draws from the folder data, then the description and discussion load independently.
+  Under the title it shows the author, change stats, labelled **From** / **Into** branch chips that
+  wrap whole, and the PR's existing labels as neutral chips; absent fields are hidden.
   The status panel separates the PR's lifecycle and merge state from review and check results,
   and shows the date for merged and closed PRs. Check totals and a short preview of failing jobs
   link through **View checks** to the full results. **View discussion** takes you to review
