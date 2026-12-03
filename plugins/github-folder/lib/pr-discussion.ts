@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-const commentFields = "id body createdAt url author { login }";
+const commentFields = "id body createdAt url author { __typename login }";
 export const DISCUSSION_QUERY = `query($owner: String!, $repo: String!, $number: Int!) {
   viewer { login }
   repository(owner: $owner, name: $repo) {
@@ -38,7 +38,7 @@ export const POST_REPLY_MUTATION = `mutation($target: ID!, $body: String!) {
 }`;
 
 const loginSchema = z.string().regex(/^[a-z0-9][a-z0-9-]{0,99}$/i);
-const authorSchema = z.object({ login: z.string() }).nullable();
+const authorSchema = z.object({ login: z.string(), __typename: z.string().optional() }).nullable();
 export const prCommentSchema = z.object({
   id: z.string(),
   body: z.string(),

@@ -64,8 +64,10 @@ can find it by the error text.
   five minutes; github-folder redirects to them from a plugin route instead of embedding them.
 
 - **Icon names outside bb's set render as a Zap.** `experimental_Icon` falls back silently for an
-  unknown Lucide name (`Sparkles`, `RefreshCw`, `GitBranch`, `FileCode`, `Reply`, `Users` did). Declare the glyph under
-  `bb.branding.experimental_icons` and reference it as `"<plugin-id>/<name>"`.
+  unknown Lucide name (`Sparkles`, `RefreshCw`, `GitBranch`, `FileCode`, `Reply`, `Users` did).
+  Declare the glyph under `bb.branding.experimental_icons` and reference it as
+  `"<plugin-id>/<name>"`, or wrap `Icon` with local SVG glyphs as github-folder's
+  `components/ui/icon.tsx` does.
   `bb.branding.icon` itself can't take that namespaced name (the reload fails); give it the SVG path.
 - **No plugin slot owns a thread's main area**, and a plugin can't collapse the conversation or
   maximize the side panel (`panel.fullScreen.toggle` is a keybinding only). orchestration takes the

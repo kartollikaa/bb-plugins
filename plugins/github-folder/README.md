@@ -36,7 +36,8 @@ bb plugin dev
   Review threads show a file chip that opens the thread, diff excerpts and Resolved / Outdated
   badges. The GitHub button opens the full PR. **Ask an agent** is bb's `NewThreadComposer`,
   always open under the header; it starts a thread with the PR context as an `agent-only` input.
-  `components/ui/icon.tsx` draws the Lucide glyphs bb's icon set lacks. A row hover only warms the description cache.
+  `components/ui/icon.tsx` draws the Lucide glyphs bb's icon set lacks. A row hover only warms
+  the description cache.
 - `components/PrDiscussion.tsx` and `lib/pr-discussion.ts`: a bounded page of recent GitHub
   discussion, including review threads, their excerpts and general comments. The composer posts
   a general comment or replies to a review thread as the GitHub account named on the button.

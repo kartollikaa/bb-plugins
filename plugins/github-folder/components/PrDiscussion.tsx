@@ -110,11 +110,11 @@ function CommentList({ comments, viewer }: { comments: PrComment[]; viewer?: str
             <Avatar login={comment.author?.login} className="mt-0.5 size-6 text-[10px]" />
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-x-2">
-                {comment.author ? <PersonToken login={comment.author.login} viewer={viewer} avatar={false} />
+                {comment.author ? <PersonToken login={comment.author.login} viewer={viewer} avatar={false} bot={comment.author.__typename === "Bot"} />
                   : <span className="text-xs font-semibold">Deleted account</span>}
                 {stamp && /^https:\/\/github\.com\//i.test(comment.url) ? (
-                  <button type="button" className="text-xs text-muted-foreground hover:underline" onClick={() => navigate.openUrl(comment.url)} aria-label={`Comment on GitHub from ${stamp}`}>
-                    {stamp}
+                  <button type="button" className="inline-flex items-center gap-0.5 rounded-sm text-xs text-muted-foreground underline decoration-border underline-offset-2 hover:decoration-current focus-visible:outline-2 focus-visible:outline-ring" onClick={() => navigate.openUrl(comment.url)} aria-label={`Comment on GitHub from ${stamp}`}>
+                    {stamp}<Icon name="ArrowUpRight" aria-hidden className="size-3" />
                   </button>
                 ) : null}
               </div>
@@ -231,7 +231,7 @@ export function PrCommentComposer({
       ) : <p className="text-xs text-muted-foreground">Posting is available after GitHub connects.</p>}
       {waiting ? (
         <p role="alert" className="text-xs text-muted-foreground">
-          GitHub didn’t confirm the comment. <button type="button" className="font-medium text-foreground underline underline-offset-2" onClick={openOnGitHub}>Check on GitHub</button>
+          GitHub didn’t confirm the comment. <button type="button" className="font-medium text-foreground underline underline-offset-2" onClick={openOnGitHub}>Check on GitHub<Icon name="ArrowUpRight" aria-hidden className="ml-0.5 inline size-3 align-[-1px]" /></button>
         </p>
       ) : null}
       {feedback?.target === target ? (

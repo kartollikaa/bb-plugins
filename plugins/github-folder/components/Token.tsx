@@ -41,7 +41,6 @@ export function Badge({ icon, tone = "neutral", children }: { icon: string; tone
   );
 }
 
-
 export function Avatar({ login, className }: { login?: string; className?: string }) {
   return (
     <span aria-hidden className={cn("grid size-[18px] shrink-0 place-items-center rounded-full bg-primary/15 text-[9px] font-semibold text-primary", className)}>
@@ -51,7 +50,7 @@ export function Avatar({ login, className }: { login?: string; className?: strin
 }
 
 /** A GitHub user; `login` may carry the "@" GitHub shows, and a "team …" reviewer stays plain text. */
-export function PersonToken({ login, viewer, avatar = true, className }: { login: string; viewer?: string; avatar?: boolean; className?: string }) {
+export function PersonToken({ login, viewer, avatar = true, bot, className }: { login: string; viewer?: string; avatar?: boolean; bot?: boolean; className?: string }) {
   const navigate = useBbNavigate();
   const name = login.replace(/^@/, "");
   if (name.startsWith("team ")) {
@@ -66,7 +65,7 @@ export function PersonToken({ login, viewer, avatar = true, className }: { login
   return (
     <ActionToken
       action={`Open ${name} on GitHub`}
-      onClick={() => navigate.openUrl(profileUrl(name))}
+      onClick={() => navigate.openUrl(profileUrl(bot ? `app/${name}` : name))}
       className={cn(isViewer && "border-primary/50 bg-primary/10", className)}
     >
       {avatar ? <Avatar login={name} /> : null}
@@ -76,7 +75,6 @@ export function PersonToken({ login, viewer, avatar = true, className }: { login
   );
 }
 
-/** Copies `value` and swaps the chip's leading slot for a confirmation while it shows. */
 export function CopyToken({ value, action, leading, className, children }: {
   value: string;
   action: string;
@@ -86,18 +84,20 @@ export function CopyToken({ value, action, leading, className, children }: {
 }) {
   const [copied, setCopied] = useState<"done" | "failed" | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  useEffect(() => () => clearTimeout(timer.current), []);
+  const mounted = useRef(true);
+  useEffect(() => () => {
+    mounted.current = false;
+    clearTimeout(timer.current);
+  }, []);
   async function copy() {
     clearTimeout(timer.current);
-    try {
-      await navigator.clipboard.writeText(value);
-      setCopied("done");
-    } catch {
-      setCopied("failed");
-    }
+    const result = await navigator.clipboard.writeText(value).then(() => "done" as const, () => "failed" as const);
+    if (!mounted.current) return;
+    setCopied(result);
     timer.current = setTimeout(() => setCopied(null), 1500);
   }
   return (
+    <>
     <ActionToken action={action} onClick={() => void copy()} className={className}>
       {copied === "done" ? (
         <span className="flex shrink-0 items-center gap-1 text-emerald-700 dark:text-emerald-300">
@@ -107,8 +107,9 @@ export function CopyToken({ value, action, leading, className, children }: {
         <span className="shrink-0 text-destructive">Couldn’t copy</span>
       ) : leading}
       {children}
-      <span role="status" className="sr-only">{copied === "done" ? "Copied" : copied === "failed" ? "Couldn’t copy" : ""}</span>
     </ActionToken>
+    <span role="status" className="sr-only">{copied === "done" ? "Copied" : copied === "failed" ? "Couldn’t copy" : ""}</span>
+    </>
   );
 }
 

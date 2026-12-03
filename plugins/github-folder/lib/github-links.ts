@@ -5,5 +5,5 @@ export function profileUrl(login: string): string {
 }
 
 export function labelSearchUrl(repo: string, label: string): string {
-  return `https://github.com/${repo}/pulls?q=${encodeURIComponent(`is:pr is:open label:"${label}"`)}`;
+  return `https://github.com/${repo}/pulls?q=${encodeURIComponent(`is:pr is:open label:"${label.replaceAll('"', "")}"`)}`;
 }
